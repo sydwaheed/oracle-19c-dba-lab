@@ -53,13 +53,25 @@ The first section contains reusable validation scripts from the lab build.
 
 ---
 
-## Published article
+## Part 2 companion material
+
+[Installation notes and post-installation validation](02-oracle-installation/README.md) cover the historical software-only installation checkpoint. Listener configuration and database creation are reserved for Part 3.
+
+---
+
+## Published articles
 
 ### The Oracle Runbook - Part 1
 
 **Building an Oracle 19c DBA Lab from Scratch on Oracle Linux 8.10**
 
 [Read the article on Medium](https://medium.com/@sydwaheed/oracle-19c-dba-lab-oracle-linux-8-10-093abb9f0edf)
+
+### The Oracle Runbook - Part 2
+
+**Installing Oracle Database 19c Software on Oracle Linux 8.10**
+
+[Read the article on Medium](https://medium.com/@sydwaheed/installing-oracle-database-19c-software-on-oracle-linux-8-10-e7ce15981854)
 
 Medium profile: [@sydwaheed](https://medium.com/@sydwaheed)
 
