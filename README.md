@@ -59,6 +59,12 @@ The first section contains reusable validation scripts from the lab build.
 
 ---
 
+## Part 3 companion material
+
+[Listener, CDB and PDB creation notes and validation](03-cdb-pdb-creation/README.md) document the database creation checkpoint, storage and recovery configuration, registered services and the original pre-patching baseline.
+
+---
+
 ## Published articles
 
 ### The Oracle Runbook - Part 1
@@ -72,6 +78,12 @@ The first section contains reusable validation scripts from the lab build.
 **Installing Oracle Database 19c Software on Oracle Linux 8.10**
 
 [Read the article on Medium](https://medium.com/@sydwaheed/installing-oracle-database-19c-software-on-oracle-linux-8-10-e7ce15981854)
+
+### The Oracle Runbook - Part 3
+
+**Creating an Oracle 19c CDB and PDB with DBCA on Oracle Linux 8.10**
+
+[Read the article on Medium](https://medium.com/@sydwaheed/creating-an-oracle-19c-cdb-and-pdb-with-dbca-on-oracle-linux-8-10-f11e0d36ae8e)
 
 Medium profile: [@sydwaheed](https://medium.com/@sydwaheed)
 
