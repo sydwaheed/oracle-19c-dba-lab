@@ -65,6 +65,12 @@ The first section contains reusable validation scripts from the lab build.
 
 ---
 
+## Part 4 companion material
+
+[Release Update patching notes and post-patching validation](04-ru-patching/README.md) cover the 19.3-to-19.32 patching activity, OPatch, datapatch and the final database and listener checkpoints.
+
+---
+
 ## Published articles
 
 ### The Oracle Runbook - Part 1
@@ -84,6 +90,12 @@ The first section contains reusable validation scripts from the lab build.
 **Creating an Oracle 19c CDB and PDB with DBCA on Oracle Linux 8.10**
 
 [Read the article on Medium](https://medium.com/@sydwaheed/creating-an-oracle-19c-cdb-and-pdb-with-dbca-on-oracle-linux-8-10-f11e0d36ae8e)
+
+### The Oracle Runbook - Part 4
+
+**Patching Oracle Database 19c from 19.3 to 19.32 on Oracle Linux 8.10**
+
+[Read the article on Medium](https://medium.com/@sydwaheed/patching-oracle-database-19c-from-19-3-to-19-32-on-oracle-linux-8-10-f2fbe4b80e83)
 
 Medium profile: [@sydwaheed](https://medium.com/@sydwaheed)
 
