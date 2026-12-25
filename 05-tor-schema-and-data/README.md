@@ -39,6 +39,8 @@ TOR receives only the system privileges needed to create its own objects. There 
 
 ## Data model and target scale
 
+[View the TOR entity relationship diagram](schema_relationships.md) for all eight tables, foreign keys and baseline cardinalities.
+
 | Table | 1% smoke test | 100% baseline |
 | --- | ---: | ---: |
 | TOR_CATEGORIES | 50 | 50 |
@@ -76,6 +78,11 @@ Run from the directory containing these scripts using SQL*Plus. The CDB and PDB 
 | [10_generate_workload.sql](10_generate_workload.sql) | TOR, LABPDB1 | Optional bounded DML demonstration and MV refresh |
 | [11_admin_validation.sql](11_admin_validation.sql) | SYS, LABPDB1 | Final privileges, quotas, files and object placement |
 | [12_monitor_load.sql](12_monitor_load.sql) | SYS, LABPDB1 | Monitor load sessions and cumulative session redo |
+| [13_storage_checkpoint.sql](13_storage_checkpoint.sql) | SYS, LABPDB1 | PDB file size, TOR segment allocation and free extents |
+| [14_redo_fra_checkpoint.sql](14_redo_fra_checkpoint.sql) | SYS, CDB root | Cumulative redo counters and FRA checkpoints |
+| [15_archive_interval.sql](15_archive_interval.sql) | SYS, CDB root | Deduplicated archived redo over a selected interval |
+| [16_compare_query_plan.sql](16_compare_query_plan.sql) | TOR, LABPDB1 | Repeat the same lookup and explain plan before/after indexing |
+| [17_classification_inventory.sql](17_classification_inventory.sql) | TOR, LABPDB1 | Metadata-only inventory of proposed sensitive-column candidates |
 | [run_all.sql](run_all.sql) | TOR, LABPDB1 | Optional post-load driver for scripts 05-09 |
 
 ### Before running
@@ -92,13 +99,14 @@ Run from the directory containing these scripts using SQL*Plus. The CDB and PDB 
    ```
 2. As the Oracle OS user, connect with `sqlplus / as sysdba`. Run `@00_prechecks.sql` in CDB$ROOT. Check that LABPDB1 is open READ WRITE and that FRA headroom is sufficient. Do not start, stop or change any database here without reviewing its current state.
 3. Switch to the PDB with `ALTER SESSION SET CONTAINER=LABPDB1;` and run `@00_pdb_prechecks.sql`. Review every result. Take an appropriate recoverable lab checkpoint before modifying the database.
-4. Run scripts 01 and 02 one at a time. Script 02 asks for the password without displaying typed input. Use a strong lab-only password without double quotes, whitespace or ampersands. Keep echo, verification and spooling disabled. Review a failed CREATE USER privately before taking screenshots.
+4. Run script 13 in LABPDB1 and script 14 in CDB$ROOT to record the initial allocation and recovery state. Capture filesystem free space too. Keep the output separately from the public script directory. Return to LABPDB1.
+5. Run scripts 01 and 02 one at a time. Script 02 asks for the password without displaying typed input. Use a strong lab-only password without double quotes, whitespace or ampersands. Keep echo, verification and spooling disabled. Review a failed CREATE USER privately before taking screenshots.
 
 ### Load the data
 
 Use the existing local PDB service. From SQL*Plus, use `CONNECT TOR@//localhost:1521/LABPDB1` if that is the verified service, and enter the password at the prompt. Use the actual service name shown by the listener when it differs. Never put the password on a command line.
 
-Run script 03 once, then run script 04 separately for each stage in this exact order:
+Run script 03 once. Capture script 13 in the PDB after object creation and script 14 in the CDB root immediately before loading. Then run script 04 separately for each stage in this exact order:
 
 1. DIMENSIONS
 2. ORDERS
@@ -108,17 +116,39 @@ Run script 03 once, then run script 04 separately for each stage in this exact o
 
 The default is 1% and 5,000 rows per batch. The item stage commits whole groups of four lines and updates the corresponding order totals in the same transaction. A scale of 100 targets the full baseline. Expand only after reviewing measured storage and recovery-area usage, and before creating the secondary indexes, MVs or workload routines. Expanding an existing smoke dataset preserves its original order-to-customer and item-to-product assignments, so the data relationships remain valid even if the exact distribution differs from a fresh 100% load.
 
+After the smoke load, capture script 13 and script 14 again and review OS capacity. Repeat the measurements after the full baseline load. Preserve the server timestamps and instance startup time. Script 15 reports recorded archived sequences completed between the timestamps you choose.
+
 The loader uses conventional logged inserts and bounded commits. ARCHIVELOG activity may increase substantially, especially during the audit CLOB stage. Keep a separate SYS session for monitoring. Review the FRA and OS free space before, during and after each stage. Use the maximum-batches prompt to load a large stage in smaller passes. Do not delete archive logs or change log mode to make the load fit. RMAN setup is a separate activity.
 
 If interrupted, uncommitted rows are rolled back. Committed rows remain. Resume the same stage at the same scale after checking the error and storage capacity. The loader checks contiguous keys and preceding stages before inserting. It refuses a reduced scale or existing workload objects. Do not run concurrent loaders or manually modify generated keys. The ALL mode is optional and should not be used for the full lab until the individual stages have been validated.
 
 ### Build and validate
 
-Run 05, 06, 07, 08 and 09 individually. The optional run_all.sql runs only these five post-load scripts on a fresh baseline. It does not create the user, load data or launch the DML demonstration.
+For the detailed Part 5 activity, use the following order after full baseline loading:
+
+1. Run 08 to gather initial statistics and then 16 to capture the pre-index query plan and result. Run the plan script in a fresh TOR session without pending work.
+2. Run 05 to create secondary indexes, then 08 again and 16 again in a fresh TOR session to capture the post-index plan using the same query and data.
+3. Run 06 and 07 to create reporting and PL/SQL objects, then 08 and 09 for final statistics and validation.
+4. Run 17 to inventory the potential sensitive columns using only dictionary metadata, and 13 to measure the final segment allocation.
+5. Run the optional workload demonstration, followed by validation and final checkpoints.
+
+The optional run_all.sql runs only scripts 05-09 on a fresh baseline. It bypasses the staged before/after query-plan evidence and is not the recommended route for this detailed walkthrough. It does not create the user, load data or launch the DML demonstration.
 
 The workload demonstration is optional. Script 10 changes up to 100 existing NEW orders to PAID, updates associated payments, records status transitions via a trigger and inserts and removes ten newly generated demo orders. It commits the DML and then refreshes the reporting MVs separately. Baseline counts remain unchanged, except that audit status-change events are additional rows. If MV refresh fails after the DML commits, correct the refresh issue and execute TOR_REFRESH_REPORTS separately instead of repeating the demo. Run script 09 again and script 11 as SYS in LABPDB1.
 
 DDL commits implicitly in Oracle. Scripts that create objects are intentionally not destructive or blindly rerunnable. If one fails partway, inspect the existing objects, identify the failed statement and continue from the appropriate point under DBA supervision. There are no DROP statements or automatic cleanup scripts.
+
+## Additional DBA evidence
+
+| Activity | Capture and interpretation |
+| --- | --- |
+| Schema relationships | Review the [logical diagram](schema_relationships.md) against the implemented constraints. |
+| Storage growth | Compare script 13 at pre-provisioning, after tablespaces/tables, smoke load, full load and final index/reporting stages. PDB file allocation is not the same as schema segment allocation or used data bytes. |
+| Execution plan | Compare script 16 before and after script 05, with current statistics at both checkpoints. Capture access paths, predicates and estimated cost. A different plan is not a guaranteed speedup, and the explained plan is not the actual cursor plan. |
+| Redo and archives | Compare script 14 redo size values for the same DBID, instance startup time and CON_ID. Report the difference in bytes or MiB. Script 15 counts distinct recorded local archived sequences in an explicit interval within the current incarnation. It excludes redo not yet archived. Both reports can include background and other database activity. Archive logical volume is different from physical FRA usage. No log switch or deletion is performed. |
+| Sensitive columns | Script 17 lists proposed synthetic-data classification candidates and reports dictionary data types, lengths and comments. It does not read values, apply classification policies, alter column comments or activate TSDP. |
+
+No AWR, ASH, SQL Monitor, tuning advisor or other management-pack tooling is required for the explained-plan comparison. All measurements are to be recorded during lab execution rather than stated as expected results.
 
 ## DBA takeaways
 
@@ -131,7 +161,7 @@ DDL commits implicitly in Oracle. Scripts that create objects are intentionally 
 
 ## Evidence for the article
 
-Capture the prechecks, tablespace creation, user and privilege validation, table definitions, staged load results, actual segment allocation, indexes, reporting views and MVs, compiled objects, statistics, workload output, exact row counts and final DBA validation. Capture only actual execution results. Do not include passwords, public IPs or sensitive connection details.
+Capture the prechecks, tablespace creation, user and privilege validation, table definitions, staged load results, actual segment allocation, indexes, reporting views and MVs, compiled objects, statistics, workload output, exact row counts and final DBA validation. Include before/after storage checkpoints, redo and FRA snapshots, the archive interval, the pre/post explained plans, the relationship diagram and classification inventory. Capture only actual execution results. Do not include passwords, public IPs or sensitive connection details.
 
 ## References
 
@@ -140,4 +170,6 @@ Capture the prechecks, tablespace creation, user and privilege validation, table
 - [CREATE USER](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-USER.html)
 - [CREATE MATERIALIZED VIEW](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-MATERIALIZED-VIEW.html)
 - [Oracle Database PL/SQL Packages and Types Reference](https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/)
+- [DBMS_XPLAN](https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_XPLAN.html)
+- [V$ARCHIVED_LOG](https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/V-ARCHIVED_LOG.html)
 - [The Oracle Runbook - Part 4](https://medium.com/@sydwaheed/patching-oracle-database-19c-from-19-3-to-19-32-on-oracle-linux-8-10-f2fbe4b80e83)
