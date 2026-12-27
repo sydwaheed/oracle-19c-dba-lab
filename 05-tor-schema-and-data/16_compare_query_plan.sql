@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.2 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 16_compare_query_plan.sql
 -- Purpose: Run an identical customer lookup and capture its explained plan before and after indexing
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,21 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN INDEX_NAME FORMAT A42
+COLUMN COLUMN_NAME FORMAT A24
+COLUMN COLUMN_POSITION FORMAT 9990
+COLUMN STATUS FORMAT A12
+COLUMN TABLE_NAME FORMAT A32
+COLUMN NUM_ROWS FORMAT 999999999990
+COLUMN BLOCKS FORMAT 999999999990
+COLUMN LAST_ANALYZED FORMAT A20
+COLUMN ORDER_ID FORMAT 999999999990
+COLUMN ORDER_DATE FORMAT A20
+COLUMN ORDER_STATUS FORMAT A14
+COLUMN TOTAL_AMOUNT FORMAT 999999999990.00
+COLUMN PLAN_TABLE_OUTPUT FORMAT A200
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -31,14 +46,10 @@ END;
 -- EXPLAIN PLAN describes an optimizer estimate, not actual cursor row-source statistics.
 COLUMN PLAN_TAG NEW_VALUE TOR_PLAN_TAG NOPRINT
 SELECT 'TOR_'||TO_CHAR(SYSTIMESTAMP,'YYYYMMDDHH24MISSFF3') plan_tag FROM dual;
-COLUMN INDEX_NAME FORMAT A34
-COLUMN COLUMN_NAME FORMAT A24
-COLUMN ORDER_STATUS FORMAT A14
-COLUMN ORDER_DATE FORMAT A20
 SELECT i.index_name,c.column_name,c.column_position,i.status
 FROM user_indexes i JOIN user_ind_columns c ON c.index_name=i.index_name
 WHERE i.table_name='TOR_ORDERS' ORDER BY i.index_name,c.column_position;
-SELECT table_name,num_rows,blocks,last_analyzed FROM user_tables WHERE table_name='TOR_ORDERS';
+SELECT table_name,num_rows,blocks,TO_CHAR(last_analyzed,'YYYY-MM-DD HH24:MI:SS') last_analyzed FROM user_tables WHERE table_name='TOR_ORDERS';
 PROMPT === Explained execution plan for customer 42 ===
 EXPLAIN PLAN SET STATEMENT_ID='&TOR_PLAN_TAG' FOR
 SELECT order_id,order_date,order_status,total_amount

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 00_config.sql
 -- Purpose: Define lab identifiers and adjustable storage limits
 -- Execute as: SQL*Plus, included by the other scripts
@@ -17,6 +17,12 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 SET DEFINE ON
+-- Reset inherited display attributes before each activity.
+CLEAR COLUMNS
+SET NUMWIDTH 20
+SET TAB OFF
+SET WRAP ON
+SET TRIMSPOOL ON
 DEFINE TOR_CDB = LABCDB
 DEFINE TOR_PDB = LABPDB1
 DEFINE TOR_DATA_INIT_MB = 512

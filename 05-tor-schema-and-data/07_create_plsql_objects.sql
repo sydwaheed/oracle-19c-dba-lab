@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 07_create_plsql_objects.sql
 -- Purpose: Create sequences, reporting routines, a status trigger and bounded workload package
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,10 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN OBJECT_TYPE FORMAT A23
+COLUMN OBJECT_COUNT FORMAT 999999999990
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')

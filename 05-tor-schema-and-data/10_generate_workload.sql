@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 10_generate_workload.sql
 -- Purpose: Demonstrate bounded DML, trigger-generated audit events and MV refresh
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,14 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN EVENT_TYPE FORMAT A24
+COLUMN ROW_COUNT FORMAT 999999999990
+COLUMN CUSTOMER_1_TOTAL FORMAT 999999999999990.00
+COLUMN MVIEW_NAME FORMAT A32
+COLUMN STALENESS FORMAT A18
+COLUMN LAST_REFRESH_DATE FORMAT A20
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -39,4 +47,4 @@ EXEC tor_refresh_reports
 COMMIT;
 SELECT event_type,COUNT(*) row_count FROM tor_audit_log GROUP BY event_type ORDER BY event_type;
 SELECT tor_customer_total(1) customer_1_total FROM dual;
-SELECT mview_name,staleness,last_refresh_date FROM user_mviews ORDER BY mview_name;
+SELECT mview_name,staleness,TO_CHAR(last_refresh_date,'YYYY-MM-DD HH24:MI:SS') last_refresh_date FROM user_mviews ORDER BY mview_name;

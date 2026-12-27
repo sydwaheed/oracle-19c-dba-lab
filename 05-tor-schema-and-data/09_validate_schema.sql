@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 09_validate_schema.sql
 -- Purpose: Verify baseline row counts, relational consistency, object status and storage placement
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,43 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN USERNAME FORMAT A20
+COLUMN ACCOUNT_STATUS FORMAT A20
+COLUMN DEFAULT_TABLESPACE FORMAT A20
+COLUMN TEMPORARY_TABLESPACE FORMAT A21
+COLUMN COMMON FORMAT A6
+COLUMN MVIEW_NAME FORMAT A32
+COLUMN REFRESH_MODE FORMAT A14
+COLUMN REFRESH_METHOD FORMAT A15
+COLUMN STALENESS FORMAT A18
+COLUMN COMPILE_STATE FORMAT A14
+COLUMN LAST_REFRESH_DATE FORMAT A20
+COLUMN OBJECT_NAME FORMAT A46
+COLUMN OBJECT_TYPE FORMAT A23
+COLUMN OBJECT_COUNT FORMAT 999999999990
+COLUMN STATUS FORMAT A12
+COLUMN SEGMENT_TYPE FORMAT A25
+COLUMN SEGMENT_NAME FORMAT A42
+COLUMN ALLOCATED_MB FORMAT 9999999990.00
+COLUMN SEGMENT_COUNT FORMAT 999999999990
+COLUMN TABLE_NAME FORMAT A32
+COLUMN EXPECTED FORMAT 999999999990
+COLUMN ACTUAL FORMAT 999999999990
+COLUMN EVENT_TYPE FORMAT A24
+COLUMN ROW_COUNT FORMAT 999999999990
+COLUMN TABLESPACE_NAME FORMAT A20
+COLUMN SEGMENTS FORMAT 999999999990
+COLUMN TOR_ALLOCATED_GB FORMAT 999999990.000
+COLUMN CONSTRAINT_TYPE FORMAT A15
+COLUMN VALIDATED FORMAT A15
+COLUMN CONSTRAINT_COUNT FORMAT 999999999990
+COLUMN USED_MB FORMAT 9999999990.00
+COLUMN QUOTA_MB FORMAT 9999999990.00
+COLUMN DAILY_MV_ROWS FORMAT 999999999990
+COLUMN CATEGORY_MV_ROWS FORMAT 999999999990
+COLUMN LONG_BASELINE_LOBS FORMAT 999999999990
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -25,11 +62,6 @@ BEGIN
   END IF;
 END;
 /
-COLUMN TABLE_NAME FORMAT A32
-COLUMN CHECK_NAME FORMAT A35
-COLUMN STATUS FORMAT A12
-COLUMN SEGMENT_TYPE FORMAT A30
-COLUMN TABLESPACE_NAME FORMAT A20
 -- Exact counts, not dictionary estimates. Additional trigger audit events are tracked separately.
 WITH counts AS (
   SELECT 'TOR_CATEGORIES' table_name,50 expected,COUNT(*) actual FROM tor_categories
@@ -51,7 +83,7 @@ SELECT object_name,object_type,status FROM user_objects WHERE status<>'VALID' OR
 SELECT constraint_type,status,validated,COUNT(*) constraint_count FROM user_constraints GROUP BY constraint_type,status,validated;
 SELECT username,default_tablespace,temporary_tablespace FROM user_users;
 SELECT tablespace_name,ROUND(bytes/1048576,2) used_mb,ROUND(max_bytes/1048576,2) quota_mb FROM user_ts_quotas ORDER BY tablespace_name;
-SELECT mview_name,refresh_method,staleness,compile_state,last_refresh_date FROM user_mviews ORDER BY mview_name;
+SELECT mview_name,refresh_method,staleness,compile_state,TO_CHAR(last_refresh_date,'YYYY-MM-DD HH24:MI:SS') last_refresh_date FROM user_mviews ORDER BY mview_name;
 SELECT COUNT(*) daily_mv_rows FROM tor_mv_daily_sales;
 SELECT COUNT(*) category_mv_rows FROM tor_mv_category_sales;
 SELECT COUNT(*) long_baseline_lobs FROM tor_audit_log WHERE event_type='ORDER_CREATED' AND DBMS_LOB.GETLENGTH(detail_payload)=16000;

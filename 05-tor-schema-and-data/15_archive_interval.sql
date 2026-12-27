@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.2 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 15_archive_interval.sql
 -- Purpose: Report recorded local archived redo for an explicit measurement interval
 -- Execute as: SYS in CDB$ROOT
@@ -17,6 +17,15 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN FIRST_ARCHIVE FORMAT A25
+COLUMN LAST_ARCHIVE FORMAT A25
+COLUMN INTERVAL_START FORMAT A25
+COLUMN INTERVAL_END FORMAT A25
+COLUMN THREAD# FORMAT 9990
+COLUMN ARCHIVED_SEQUENCES FORMAT 999999999990
+COLUMN LOGICAL_MB FORMAT 9999999990.00
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'SYS'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -28,10 +37,6 @@ END;
 -- Use the database server local times captured by script 14.
 -- This reports retained control-file history, deduplicated by incarnation/thread/sequence.
 -- It performs no log switch, backup or deletion.
-COLUMN FIRST_ARCHIVE FORMAT A25
-COLUMN LAST_ARCHIVE FORMAT A25
-COLUMN INTERVAL_START FORMAT A25
-COLUMN INTERVAL_END FORMAT A25
 ACCEPT TOR_ARCH_FROM CHAR PROMPT 'Interval start (YYYY-MM-DD HH24:MI:SS): '
 ACCEPT TOR_ARCH_TO CHAR PROMPT 'Interval end   (YYYY-MM-DD HH24:MI:SS): '
 DECLARE

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 05_create_indexes.sql
 -- Purpose: Create conventional access path and foreign key indexes in TOR_INDEX
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,13 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN INDEX_NAME FORMAT A42
+COLUMN TABLE_NAME FORMAT A32
+COLUMN INDEX_TYPE FORMAT A24
+COLUMN STATUS FORMAT A12
+COLUMN TABLESPACE_NAME FORMAT A20
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -43,5 +50,4 @@ CREATE INDEX tor_payments_status_ix ON tor_payments(payment_status) TABLESPACE T
 CREATE INDEX tor_audit_order_ix ON tor_audit_log(order_id) TABLESPACE TOR_INDEX LOGGING;
 CREATE INDEX tor_audit_date_ix ON tor_audit_log(event_date) TABLESPACE TOR_INDEX LOGGING;
 CREATE INDEX tor_customers_risk_ix ON tor_customers(customer_category,risk_level) TABLESPACE TOR_INDEX LOGGING;
-COLUMN INDEX_NAME FORMAT A35
 SELECT index_name,table_name,tablespace_name,index_type,status FROM user_indexes ORDER BY table_name,index_name;

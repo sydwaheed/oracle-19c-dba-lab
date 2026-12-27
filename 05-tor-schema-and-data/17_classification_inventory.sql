@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.2 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 17_classification_inventory.sql
 -- Purpose: Inventory synthetic sensitive-column candidates without reading any business values
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,16 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN TABLE_NAME FORMAT A24
+COLUMN COLUMN_NAME FORMAT A23
+COLUMN CLASSIFICATION FORMAT A28
+COLUMN DATA_TYPE FORMAT A15
+COLUMN DATA_LENGTH FORMAT 999999990
+COLUMN NULLABLE FORMAT A8
+COLUMN COMMENTS FORMAT A65
+COLUMN CHECK_STATUS FORMAT A12
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -26,12 +36,6 @@ BEGIN
 END;
 /
 -- A proposed lab classification register, not an applied Oracle security policy.
-COLUMN TABLE_NAME FORMAT A24
-COLUMN COLUMN_NAME FORMAT A23
-COLUMN CLASSIFICATION FORMAT A28
-COLUMN DATA_TYPE FORMAT A15
-COLUMN COMMENTS FORMAT A65
-COLUMN CHECK_STATUS FORMAT A12
 WITH candidates (table_name,column_name,classification) AS (
   SELECT 'TOR_CUSTOMERS','CUSTOMER_ID','LINKABLE IDENTIFIER' FROM dual UNION ALL
   SELECT 'TOR_CUSTOMERS','FIRST_NAME','PERSONAL IDENTIFIER' FROM dual UNION ALL

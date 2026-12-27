@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 12_monitor_load.sql
 -- Purpose: Read-only monitoring of load sessions, allocated space and current session redo
 -- Execute as: SYS in LABPDB1
@@ -17,6 +17,20 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN SID FORMAT 9999990
+COLUMN SERIAL# FORMAT 9999990
+COLUMN STATUS FORMAT A12
+COLUMN MODULE FORMAT A24
+COLUMN ACTION FORMAT A32
+COLUMN EVENT FORMAT A42
+COLUMN SECONDS_IN_WAIT FORMAT 999999999990
+COLUMN SESSION_REDO_MB FORMAT 9999999990.00
+COLUMN TABLESPACE_NAME FORMAT A20
+COLUMN SEGMENT_TYPE FORMAT A25
+COLUMN ALLOCATED_MB FORMAT 9999999990.00
+COLUMN FREE_MB FORMAT 9999999990.00
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'SYS'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -26,9 +40,6 @@ BEGIN
 END;
 /
 -- Run from a separate SYS session while the TOR loader is running.
-COLUMN MODULE FORMAT A24
-COLUMN ACTION FORMAT A32
-COLUMN EVENT FORMAT A40
 SELECT sid,serial#,status,module,action,event,seconds_in_wait FROM v$session WHERE username='TOR' ORDER BY sid;
 SELECT s.sid,s.serial#,ROUND(st.value/1048576,2) session_redo_mb
 FROM v$session s JOIN v$sesstat st ON st.sid=s.sid JOIN v$statname n ON n.statistic#=st.statistic#

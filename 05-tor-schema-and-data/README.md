@@ -100,11 +100,11 @@ Run from the directory containing these scripts using SQL*Plus. The CDB and PDB 
 2. As the Oracle OS user, connect with `sqlplus / as sysdba`. Run `@00_prechecks.sql` in CDB$ROOT. Check that LABPDB1 is open READ WRITE and that FRA headroom is sufficient. Do not start, stop or change any database here without reviewing its current state.
 3. Switch to the PDB with `ALTER SESSION SET CONTAINER=LABPDB1;` and run `@00_pdb_prechecks.sql`. Review every result. Take an appropriate recoverable lab checkpoint before modifying the database.
 4. Run script 13 in LABPDB1 and script 14 in CDB$ROOT to record the initial allocation and recovery state. Capture filesystem free space too. Keep the output separately from the public script directory. Return to LABPDB1.
-5. Run scripts 01 and 02 one at a time. Script 02 asks for the password without displaying typed input. Use a strong lab-only password without double quotes, whitespace or ampersands. Keep echo, verification and spooling disabled. Review a failed CREATE USER privately before taking screenshots.
+5. Run scripts 01 and 02 one at a time. Script 11 can also be run as SYS in LABPDB1 for read-only account, quota and role validation after script 02. Script 02 asks for the password without displaying typed input. Use a strong lab-only password without double quotes, whitespace or ampersands. Keep echo, verification and spooling disabled. Review a failed CREATE USER privately before taking screenshots.
 
 ### Load the data
 
-Use the existing local PDB service. From SQL*Plus, use `CONNECT TOR@//localhost:1521/LABPDB1` if that is the verified service, and enter the password at the prompt. Use the actual service name shown by the listener when it differs. Never put the password on a command line.
+Use the existing PDB service. Start SQL*Plus from Linux with `sqlplus /nolog`. At the SQL*Plus prompt, use `CONNECT TOR@"ora19lab01.lab.local:1521/labpdb1.lab.local"` if that is the verified service, and enter the password at the prompt. Use the actual service name shown by the listener when it differs. Never put the password on a command line. Quote the Easy Connect identifier when omitting the password, as shown. Confirm `SHOW USER` and `SHOW CON_NAME` before running owner scripts.
 
 Run script 03 once. Capture script 13 in the PDB after object creation and script 14 in the CDB root immediately before loading. Then run script 04 separately for each stage in this exact order:
 
@@ -160,6 +160,8 @@ No AWR, ASH, SQL Monitor, tuning advisor or other management-pack tooling is req
 - Prepare the dataset for later recovery and security exercises, but do not configure those features in this activity.
 
 ## Evidence for the article
+
+The shared SQL*Plus configuration resets inherited column definitions. Each report sets appropriate text and numeric widths, including wide redo counters, to keep output legible.
 
 Capture the prechecks, tablespace creation, user and privilege validation, table definitions, staged load results, actual segment allocation, indexes, reporting views and MVs, compiled objects, statistics, workload output, exact row counts and final DBA validation. Include before/after storage checkpoints, redo and FRA snapshots, the archive interval, the pre/post explained plans, the relationship diagram and classification inventory. Capture only actual execution results. Do not include passwords, public IPs or sensitive connection details.
 

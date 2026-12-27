@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 06_create_views_and_mv.sql
 -- Purpose: Create reporting views and complete-refresh materialized views
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,14 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN MVIEW_NAME FORMAT A32
+COLUMN REFRESH_MODE FORMAT A14
+COLUMN REFRESH_METHOD FORMAT A15
+COLUMN STALENESS FORMAT A18
+COLUMN COMPILE_STATE FORMAT A14
+COLUMN LAST_REFRESH_DATE FORMAT A20
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -48,5 +56,4 @@ AS SELECT c.category_id,c.category_name,COUNT(*) line_count,SUM(i.quantity) tota
    GROUP BY c.category_id,c.category_name;
 CREATE UNIQUE INDEX tor_mv_daily_sales_ix ON tor_mv_daily_sales(sales_date) TABLESPACE TOR_INDEX LOGGING;
 CREATE UNIQUE INDEX tor_mv_category_sales_ix ON tor_mv_category_sales(category_id) TABLESPACE TOR_INDEX LOGGING;
-COLUMN MVIEW_NAME FORMAT A32
-SELECT mview_name,refresh_mode,refresh_method,staleness,compile_state,last_refresh_date FROM user_mviews ORDER BY mview_name;
+SELECT mview_name,refresh_mode,refresh_method,staleness,compile_state,TO_CHAR(last_refresh_date,'YYYY-MM-DD HH24:MI:SS') last_refresh_date FROM user_mviews ORDER BY mview_name;

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 01_create_tablespaces.sql
 -- Purpose: Create dedicated OMF data and index tablespaces with bounded autoextend
 -- Execute as: SYS in LABPDB1
@@ -17,6 +17,14 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN TABLESPACE_NAME FORMAT A20
+COLUMN FILE_NAME FORMAT A105
+COLUMN AUTOEXTENSIBLE FORMAT A14
+COLUMN SIZE_MB FORMAT 9999999990.00
+COLUMN MAX_MB FORMAT 9999999990.00
+COLUMN FREE_MB FORMAT 9999999990.00
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'SYS'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -58,7 +66,6 @@ CREATE TABLESPACE TOR DATAFILE SIZE &TOR_DATA_INIT_MB.M
 CREATE TABLESPACE TOR_INDEX DATAFILE SIZE &TOR_INDEX_INIT_MB.M
   AUTOEXTEND ON NEXT &TOR_INDEX_NEXT_MB.M MAXSIZE &TOR_INDEX_MAX_MB.M
   LOGGING EXTENT MANAGEMENT LOCAL SEGMENT SPACE MANAGEMENT AUTO;
-COLUMN FILE_NAME FORMAT A100
 SELECT tablespace_name,file_name,ROUND(bytes/1048576) size_mb,autoextensible,
        ROUND(maxbytes/1048576) max_mb FROM dba_data_files
 WHERE tablespace_name IN ('TOR','TOR_INDEX') ORDER BY tablespace_name;

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- THE ORACLE RUNBOOK SERIES
 -- By Syed Waheeduddin Hussaini
--- Part 05 | TOR schema and synthetic data | Version 0.1 (lab validation pending)
+-- Part 05 | TOR schema and synthetic data | Version 0.3 (lab validation pending)
 -- Script: 08_gather_statistics.sql
 -- Purpose: Gather schema and index optimizer statistics after the baseline load
 -- Execute as: TOR in LABPDB1
@@ -17,6 +17,12 @@ SET SQLBLANKLINES ON
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 @@00_config.sql
+
+-- SQL*Plus output formats for this activity.
+COLUMN TABLE_NAME FORMAT A32
+COLUMN NUM_ROWS FORMAT 999999999990
+COLUMN BLOCKS FORMAT 999999999990
+COLUMN LAST_ANALYZED FORMAT A20
 BEGIN
   IF UPPER(SYS_CONTEXT('USERENV','SESSION_USER')) <> 'TOR'
      OR UPPER(NVL(SYS_CONTEXT('USERENV','CDB_NAME'),'?')) <> UPPER('&TOR_CDB')
@@ -31,5 +37,4 @@ BEGIN
     method_opt=>'FOR ALL COLUMNS SIZE AUTO',degree=>1,cascade=>TRUE,options=>'GATHER');
 END;
 /
-COLUMN TABLE_NAME FORMAT A35
-SELECT table_name,num_rows,blocks,last_analyzed FROM user_tables ORDER BY table_name;
+SELECT table_name,num_rows,blocks,TO_CHAR(last_analyzed,'YYYY-MM-DD HH24:MI:SS') last_analyzed FROM user_tables ORDER BY table_name;
